@@ -1,8 +1,8 @@
 from geopy.geocoders import Nominatim
-import pycountry as pc
 import dbconnect as dbc
-import re
 import pandas as pd
+
+from address_parser import getCity, getCountry, getPostalCode
 
 """Main purpose: get city name, get country name by OpenMaps
     Thinkgs done:
@@ -20,51 +20,6 @@ import pandas as pd
         2. Use Bing service
         3. Save results to db dictionary [address, city, country, longitude, latitude]
 """
-
-def getCountry (address):
-    """Finding country in address"""
-    addressWordList = address.upper().split(" ")
-    for word in addressWordList[::-1]: #starting from the end, usualy name of coutry is one of the last elements of adress
-        for country in pc.countries:
-            if word == country.alpha_2.upper() or word == country.alpha_3.upper():
-                return country.alpha_2
-    for country in pc.countries:
-        if set(country.name.upper().split(" ")).issubset(addressWordList):
-            return country.alpha_2
-    return None
-
-
-def getPostalCode (address):
-    """Finding postal code in address"""
-    address = address.split(" ")
-    postalCode = ""
-    for word in address[::-1]:
-        # the postal code or fragment of postal code has at least one digit and is longer than two characters
-        if len(word) > 2 and re.match(r"\d", word):
-            postalCode += " " + word #british postal codes have space between
-        if len(postalCode) > 3: #to avoid concatenating home number hopefully
-            break
-    if len(postalCode) > 0:
-        return postalCode.strip()
-    else:
-        return None
-
-def getCity (address):
-    """Finding city in address"""
-    city = ""
-    postalCode = getPostalCode(address)
-    if postalCode:
-        address = address.split(postalCode)
-        for word in address[1].split(" ")[::-1]:
-            if not word.isdigit() and word not in [country.alpha_2 for country in pc.countries]:
-                city = word +" "+city
-        return city.lstrip().rstrip()
-    else:
-        for i, word in enumerate(address.split(" ")[::-1]):
-            if not word.isdigit() and word.lower() not in [country.alpha_2.lower() for country in pc.countries]:
-                city = word +""+city
-            if i == 3:
-                return city.lstrip().rstrip()
 
 def geoDataFromBing(address):
     """TO-DO if needed"""
